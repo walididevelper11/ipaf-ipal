@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f3f4f6;
+}
+
+.ipaf-stripes {
+  background: repeating-linear-gradient(
+    -55deg,
+    #fff200,
+    #fff200 50px,
+    #f7e800 50px,
+    #f7e800 100px
+  );
+}
+
+.ipaf-stripes-light {
+  background: repeating-linear-gradient(
+    -55deg,
+    #ffef2b,
+    #ffef2b 25px,
+    #fff66d 25px,
+    #fff66d 50px
+  );
+}
