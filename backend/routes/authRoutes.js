@@ -14,14 +14,14 @@ router.post('/login', async (req, res) => {
     if (!user) {
       return res.status(403).json({
         blocked: true,
-        message: 'Apka account block ya suspend kar diya gaya hai ya maujood nahi hai.',
+        message: 'Your account has been blocked or does not exist. Please contact support',
       });
     }
 
     if (!user.isActive) {
       return res.status(403).json({
         blocked: true,
-        message: 'Apka account block ya suspend kar diya gaya hai kisi issue ki wajah se.',
+        message: 'Your account has been blocked or suspended due to an issue. Please contact support',
       });
     }
 
@@ -29,7 +29,7 @@ router.post('/login', async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({
         blocked: false,
-        message: 'Galat email ya password.',
+        message: 'Invalid email or password.',
       });
     }
 

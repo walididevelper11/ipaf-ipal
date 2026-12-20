@@ -21,8 +21,6 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [form, setForm] = useState(initialForm);
-  const [photo, setPhoto] = useState(null);
-  const [certificate, setCertificate] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -58,8 +56,6 @@ export default function AdminDashboard() {
   const openAddModal = () => {
     setEditingId(null);
     setForm(initialForm);
-    setPhoto(null);
-    setCertificate(null);
     setModalOpen(true);
   };
 
@@ -77,8 +73,6 @@ export default function AdminDashboard() {
       expiryDate: u.expiryDate || '',
       trainingCentre: u.trainingCentre || 'LiftWise Training Establishment',
     });
-    setPhoto(null);
-    setCertificate(null);
     setModalOpen(true);
   };
 
@@ -86,19 +80,19 @@ export default function AdminDashboard() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const formData = new FormData();
-      Object.keys(form).forEach((key) => formData.append(key, form[key]));
-      if (photo) formData.append('photo', photo);
-      if (certificate) formData.append('certificate', certificate);
+      const payload = { ...form };
+      if (editingId && !payload.password?.trim()) {
+        delete payload.password;
+      }
 
       if (editingId) {
         await axios.put(
           `${import.meta.env.VITE_API_URL}/admin/users/${editingId}`,
-          formData,
+          payload,
           { headers: { Authorization: `Bearer ${token}` } }
         );
       } else {
-        await axios.post(`${import.meta.env.VITE_API_URL}/admin/users`, formData, {
+        await axios.post(`${import.meta.env.VITE_API_URL}/admin/users`, payload, {
           headers: { Authorization: `Bearer ${token}` },
         });
       }
@@ -106,8 +100,6 @@ export default function AdminDashboard() {
       setModalOpen(false);
       setEditingId(null);
       setForm(initialForm);
-      setPhoto(null);
-      setCertificate(null);
       await fetchUsers();
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to save user');
@@ -160,7 +152,7 @@ export default function AdminDashboard() {
                   IPAF / ePAL ADMIN PANEL
                 </h1>
                 <p className="text-xs text-gray-400">
-                  Manage users, accounts &amp; uploaded certificates
+                  Manage users, accounts &amp; certificates
                 </p>
               </div>
             </div>
@@ -190,7 +182,6 @@ export default function AdminDashboard() {
                 <th className="p-3.5">Email</th>
                 <th className="p-3.5">Cert No</th>
                 <th className="p-3.5">Expiry</th>
-                <th className="p-3.5">Certificate</th>
                 <th className="p-3.5">Status</th>
                 <th className="p-3.5 text-right">Actions</th>
               </tr>
@@ -198,7 +189,7 @@ export default function AdminDashboard() {
             <tbody>
               {loadingUsers ? (
                 <tr>
-                  <td colSpan="7" className="p-8 text-center text-[#fff200]">
+                  <td colSpan="6" className="p-8 text-center text-[#fff200]">
                     <span className="inline-flex items-center gap-2 font-semibold">
                       <Loader2 className="animate-spin" size={18} /> Loading users...
                     </span>
@@ -206,7 +197,7 @@ export default function AdminDashboard() {
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="p-8 text-center text-gray-400">
+                  <td colSpan="6" className="p-8 text-center text-gray-400">
                     No users found. Click <strong className="text-[#fff200]">Add</strong> to create one.
                   </td>
                 </tr>
@@ -217,13 +208,6 @@ export default function AdminDashboard() {
                     <td className="p-3.5 text-gray-300">{u.email}</td>
                     <td className="p-3.5 text-[#fff200] font-semibold">{u.certificateNo}</td>
                     <td className="p-3.5 text-gray-300">{u.expiryDate}</td>
-                    <td className="p-3.5 text-xs font-semibold">
-                      {u.certificateUrl ? (
-                        <span className="text-emerald-400">Uploaded</span>
-                      ) : (
-                        <span className="text-gray-500">Missing</span>
-                      )}
-                    </td>
                     <td className="p-3.5">
                       <span
                         className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${
@@ -240,7 +224,7 @@ export default function AdminDashboard() {
                         <button
                           onClick={() => setViewUser(u)}
                           className="bg-[#fff200] text-black p-2 rounded-lg hover:bg-yellow-300"
-                          title="View Uploaded Certificate"
+                          title="View Certificate"
                         >
                           <Eye size={15} />
                         </button>
@@ -286,7 +270,7 @@ export default function AdminDashboard() {
           <div className="bg-[#171717] border-2 border-[#fff200] rounded-xl max-w-2xl w-full p-6 my-auto text-white">
             <div className="flex justify-between items-center pb-3 mb-5 border-b border-gray-800">
               <h2 className="font-extrabold text-base text-[#fff200]">
-                {editingId ? 'Edit User & Certificate' : 'Add User & Certificate'}
+                {editingId ? 'Edit User' : 'Add User'}
               </h2>
               <button
                 onClick={() => !submitting && setModalOpen(false)}
@@ -373,28 +357,6 @@ export default function AdminDashboard() {
                 onChange={(e) => setForm({ ...form, ipafId: e.target.value })}
                 className="bg-[#111] border border-gray-700 focus:border-[#fff200] outline-none p-2.5 rounded-lg text-sm"
               />
-
-              <div className="bg-[#111] border border-gray-700 p-2.5 rounded-lg text-xs">
-                <label className="block text-[#fff200] font-bold mb-1">User Photo</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setPhoto(e.target.files?.[0] || null)}
-                  className="w-full text-gray-300 file:mr-2 file:bg-[#fff200] file:text-black file:font-bold file:border-0 file:px-2.5 file:py-1 file:rounded"
-                />
-              </div>
-
-              <div className="bg-[#111] border border-gray-700 p-2.5 rounded-lg text-xs">
-                <label className="block text-[#fff200] font-bold mb-1">
-                  Certificate File (PDF / JPG / PNG)
-                </label>
-                <input
-                  type="file"
-                  accept="application/pdf,image/*"
-                  onChange={(e) => setCertificate(e.target.files?.[0] || null)}
-                  className="w-full text-gray-300 file:mr-2 file:bg-[#fff200] file:text-black file:font-bold file:border-0 file:px-2.5 file:py-1 file:rounded"
-                />
-              </div>
 
               <div className="md:col-span-2 flex justify-end gap-2.5 pt-3 border-t border-gray-800">
                 <button
