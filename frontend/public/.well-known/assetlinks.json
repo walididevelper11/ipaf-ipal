@@ -1,0 +1,15 @@
+
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.ipaf_ipal_e2wd.twa",
+      "sha256_cert_fingerprints": [
+        "47:42:D3:8C:0D:06:3E:47:53:08:3F:02:92:28:5E:08:8A:24:DE:28:DB:6D:55:C4:6C:E2:1D:66:AE:9B:51:BD"
+      ]
+    }
+  }
+]
