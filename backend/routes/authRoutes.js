@@ -7,21 +7,34 @@ const router = express.Router();
 
 router.post('/login', async (req, res) => {
   try {
-    const email = (req.body.email || '').toLowerCase().trim();
+    const rawIdentifier = (req.body.identifier || req.body.email || '').trim();
     const password = req.body.password || '';
-    const user = await User.findOne({ email });
+
+    if (!rawIdentifier || !password) {
+      return res.status(400).json({
+        blocked: false,
+        message: 'Email or mobile number and password are required.',
+      });
+    }
+
+    const user = await User.findOne({
+      $or: [
+        { email: rawIdentifier.toLowerCase() },
+        { mobile: rawIdentifier },
+      ],
+    });
 
     if (!user) {
       return res.status(403).json({
         blocked: true,
-        message: 'Your account has been blocked or does not exist. Please contact support',
+        message: 'Your account has been blocked or does not exist. Please contact support.',
       });
     }
 
     if (!user.isActive) {
       return res.status(403).json({
         blocked: true,
-        message: 'Your account has been blocked or suspended due to an issue. Please contact support',
+        message: 'Your account has been blocked or suspended due to an issue. Please contact support.',
       });
     }
 
@@ -29,7 +42,7 @@ router.post('/login', async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({
         blocked: false,
-        message: 'Invalid email or password.',
+        message: 'Invalid email, mobile number, or password.',
       });
     }
 

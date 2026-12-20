@@ -1,24 +1,30 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { ChevronDown } from 'lucide-react';
 import BlockedModal from '../components/BlockedModal';
 
 export default function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [loginMode, setLoginMode] = useState('email'); // 'email' | 'mobile'
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [blockedOpen, setBlockedOpen] = useState(false);
   const [blockedMsg, setBlockedMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const apiUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const res = await axios.post(`${import.meta.env.VITE_API_URL}/auth/login`, {
-        email,
+      const cleaned = identifier.trim();
+      const res = await axios.post(`${apiUrl}/auth/login`, {
+        identifier: cleaned,
+        email: loginMode === 'email' ? cleaned : '',
         password,
       });
       localStorage.setItem('userToken', res.data.token);
@@ -26,10 +32,13 @@ export default function Login() {
       navigate('/training');
     } catch (err) {
       if (err.response?.data?.blocked) {
-        setBlockedMsg(err.response.data.message);
+        setBlockedMsg(
+          err.response.data.message ||
+            'Your account has been blocked or suspended. Please contact support.'
+        );
         setBlockedOpen(true);
       } else {
-        setError(err.response?.data?.message || 'Login failed');
+        setError(err.response?.data?.message || 'Login failed. Please try again.');
       }
     } finally {
       setLoading(false);
@@ -70,16 +79,31 @@ export default function Login() {
           </label>
           <div className="flex border border-gray-400 bg-white mb-4">
             <input
-              type="email"
+              type={loginMode === 'email' ? 'email' : 'tel'}
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="wk0644365@gmail.com"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder={loginMode === 'email' ? 'example@gmail.com' : '+966 50 123 4567'}
               className="flex-1 px-3 py-3 text-sm bg-[#f9f9c5] text-[#1a1a1a] outline-none"
             />
-            <span className="px-3 py-3 text-xs font-bold text-[#1a1a1a] border-l border-gray-300 flex items-center bg-white">
-              EMAIL
-            </span>
+            <div className="relative border-l border-gray-300 bg-white flex items-center">
+              <select
+                value={loginMode}
+                onChange={(e) => {
+                  setLoginMode(e.target.value);
+                  setIdentifier('');
+                }}
+                aria-label="Login method"
+                className="appearance-none bg-transparent pl-3 pr-7 py-3 text-xs font-bold text-[#1a1a1a] outline-none cursor-pointer"
+              >
+                <option value="email">EMAIL</option>
+                <option value="mobile">MOBILE</option>
+              </select>
+              <ChevronDown
+                size={14}
+                className="pointer-events-none absolute right-2 text-[#1a1a1a]"
+              />
+            </div>
           </div>
 
           <label className="block text-[11px] font-semibold text-gray-600 mb-1 tracking-wide">
@@ -99,7 +123,7 @@ export default function Login() {
               type="button"
               onClick={() => {
                 setBlockedMsg(
-                  'Password reset ya KSA account help ke liye support team se contact karein.'
+                  'Please contact the support team for password reset or KSA account assistance.'
                 );
                 setBlockedOpen(true);
               }}

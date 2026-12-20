@@ -7,6 +7,7 @@ import CertificateViewerModal from '../components/CertificateViewerModal';
 const initialForm = {
   fullName: '',
   email: '',
+  mobile: '',
   password: '',
   ipafId: '',
   certificateNo: '',
@@ -29,11 +30,12 @@ export default function AdminDashboard() {
   const [viewUser, setViewUser] = useState(null);
 
   const token = localStorage.getItem('adminToken');
+  const apiUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
   const fetchUsers = async () => {
     setLoadingUsers(true);
     try {
-      const res = await axios.get(`${import.meta.env.VITE_API_URL}/admin/users`, {
+      const res = await axios.get(`${apiUrl}/admin/users`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setUsers(res.data);
@@ -64,6 +66,7 @@ export default function AdminDashboard() {
     setForm({
       fullName: u.fullName || '',
       email: u.email || '',
+      mobile: u.mobile || '',
       password: '',
       ipafId: u.ipafId || '',
       certificateNo: u.certificateNo || '',
@@ -80,19 +83,21 @@ export default function AdminDashboard() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const payload = { ...form };
+      const payload = {
+        ...form,
+        email: form.email.trim().toLowerCase(),
+        mobile: form.mobile.trim(),
+      };
       if (editingId && !payload.password?.trim()) {
         delete payload.password;
       }
 
       if (editingId) {
-        await axios.put(
-          `${import.meta.env.VITE_API_URL}/admin/users/${editingId}`,
-          payload,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+        await axios.put(`${apiUrl}/admin/users/${editingId}`, payload, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
       } else {
-        await axios.post(`${import.meta.env.VITE_API_URL}/admin/users`, payload, {
+        await axios.post(`${apiUrl}/admin/users`, payload, {
           headers: { Authorization: `Bearer ${token}` },
         });
       }
@@ -112,7 +117,7 @@ export default function AdminDashboard() {
     setActionId(id);
     try {
       await axios.patch(
-        `${import.meta.env.VITE_API_URL}/admin/users/${id}/toggle`,
+        `${apiUrl}/admin/users/${id}/toggle`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -126,7 +131,7 @@ export default function AdminDashboard() {
     if (!window.confirm('Delete this user?')) return;
     setActionId(id);
     try {
-      await axios.delete(`${import.meta.env.VITE_API_URL}/admin/users/${id}`, {
+      await axios.delete(`${apiUrl}/admin/users/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       await fetchUsers();
@@ -159,12 +164,14 @@ export default function AdminDashboard() {
 
             <div className="flex items-center gap-2.5">
               <button
+                type="button"
                 onClick={openAddModal}
                 className="flex items-center gap-1.5 bg-[#fff200] hover:bg-yellow-300 text-black font-extrabold px-4 py-2 rounded-lg text-xs md:text-sm"
               >
                 <Plus size={16} /> Add
               </button>
               <button
+                type="button"
                 onClick={handleLogout}
                 className="flex items-center gap-1.5 bg-[#262626] hover:bg-red-600 text-white border border-[#fff200]/40 px-3.5 py-2 rounded-lg text-xs md:text-sm font-bold"
               >
@@ -179,7 +186,7 @@ export default function AdminDashboard() {
             <thead className="bg-[#fff200] text-black uppercase text-xs font-extrabold">
               <tr>
                 <th className="p-3.5">Name</th>
-                <th className="p-3.5">Email</th>
+                <th className="p-3.5">Email / Mobile</th>
                 <th className="p-3.5">Cert No</th>
                 <th className="p-3.5">Expiry</th>
                 <th className="p-3.5">Status</th>
@@ -205,7 +212,10 @@ export default function AdminDashboard() {
                 users.map((u) => (
                   <tr key={u._id} className="border-b border-gray-800 hover:bg-[#202020]">
                     <td className="p-3.5 font-bold text-white">{u.fullName}</td>
-                    <td className="p-3.5 text-gray-300">{u.email}</td>
+                    <td className="p-3.5 text-gray-300">
+                      <div>{u.email}</div>
+                      {u.mobile && <div className="text-xs text-gray-400">{u.mobile}</div>}
+                    </td>
                     <td className="p-3.5 text-[#fff200] font-semibold">{u.certificateNo}</td>
                     <td className="p-3.5 text-gray-300">{u.expiryDate}</td>
                     <td className="p-3.5">
@@ -222,6 +232,7 @@ export default function AdminDashboard() {
                     <td className="p-3.5">
                       <div className="flex justify-end gap-2">
                         <button
+                          type="button"
                           onClick={() => setViewUser(u)}
                           className="bg-[#fff200] text-black p-2 rounded-lg hover:bg-yellow-300"
                           title="View Certificate"
@@ -229,6 +240,7 @@ export default function AdminDashboard() {
                           <Eye size={15} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleEdit(u)}
                           className="bg-[#2b2b2b] text-[#fff200] border border-[#fff200]/40 p-2 rounded-lg hover:bg-[#383838]"
                           title="Edit"
@@ -236,6 +248,7 @@ export default function AdminDashboard() {
                           <Edit size={15} />
                         </button>
                         <button
+                          type="button"
                           disabled={actionId === u._id}
                           onClick={() => handleToggle(u._id)}
                           className={`p-2 rounded-lg font-bold disabled:opacity-50 ${
@@ -248,6 +261,7 @@ export default function AdminDashboard() {
                           <Power size={15} />
                         </button>
                         <button
+                          type="button"
                           disabled={actionId === u._id}
                           onClick={() => handleDelete(u._id)}
                           className="bg-red-600 text-white p-2 rounded-lg hover:bg-red-500 disabled:opacity-50"
@@ -273,6 +287,7 @@ export default function AdminDashboard() {
                 {editingId ? 'Edit User' : 'Add User'}
               </h2>
               <button
+                type="button"
                 onClick={() => !submitting && setModalOpen(false)}
                 className="text-gray-400 hover:text-[#fff200]"
               >
@@ -292,9 +307,16 @@ export default function AdminDashboard() {
               <input
                 type="email"
                 required
-                placeholder="User Login Gmail"
+                placeholder="User Login Email (example@gmail.com)"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className="bg-[#111] border border-gray-700 focus:border-[#fff200] outline-none p-2.5 rounded-lg text-sm"
+              />
+              <input
+                type="tel"
+                placeholder="Mobile Number (e.g. +966501234567)"
+                value={form.mobile}
+                onChange={(e) => setForm({ ...form, mobile: e.target.value })}
                 className="bg-[#111] border border-gray-700 focus:border-[#fff200] outline-none p-2.5 rounded-lg text-sm"
               />
               <input
@@ -355,7 +377,7 @@ export default function AdminDashboard() {
                 placeholder="IPAF ID"
                 value={form.ipafId}
                 onChange={(e) => setForm({ ...form, ipafId: e.target.value })}
-                className="bg-[#111] border border-gray-700 focus:border-[#fff200] outline-none p-2.5 rounded-lg text-sm"
+                className="bg-[#111] border border-gray-700 focus:border-[#fff200] outline-none p-2.5 rounded-lg text-sm md:col-span-2"
               />
 
               <div className="md:col-span-2 flex justify-end gap-2.5 pt-3 border-t border-gray-800">
